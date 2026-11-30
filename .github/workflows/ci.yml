@@ -28,3 +28,30 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # Publishes the dashboard to Firebase Hosting after the checks pass on main.
+  # Pull requests never deploy (and get no secrets from forks). Hosting only:
+  # Firestore rules and indexes are still deployed by hand.
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      # Pinned to the v0.11.0 commit so the action cannot change underneath us.
+      # Reuses the scanner's key. A 403 here means that service account also
+      # needs the Firebase Hosting Admin role (Google Cloud console > IAM).
+      - uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0.11.0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: jobfinder-9a0fc
+          channelId: live
