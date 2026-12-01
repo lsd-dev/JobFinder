@@ -122,17 +122,18 @@ async function scanCompany(company: Company, deps: Required<Pick<ScanDeps, "now"
     await store.saveCompanyState(
       c.id,
       { seen: nextSeen, initialized: true },
-      { lastScanAt: startedAt.toISOString(), ok: true, consecutiveFailures: 0, fetched: raw.length, matchedNew: created.length },
+      { lastScanAt: startedAt.toISOString(), ok: true, fetched: raw.length, matchedNew: created.length },
     );
     log(`[${c.id}] fetched=${raw.length} new=${fresh.length} matched=${created.length}${baseline ? " (baseline, no alerts)" : ""}${closed.length ? ` closed=${closed.length}` : ""}`);
     return { ...base, ok: true, fetched: raw.length, fresh: fresh.length, matched: created.length, closed: closed.length, baseline };
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
-    const failures = (prevHealth?.consecutiveFailures ?? 0) + 1;
+    // Keep the streak's start while it continues; a new streak starts now.
+    const failingSince = (!prevHealth?.ok && prevHealth?.failingSince) || startedAt.toISOString();
     await store.saveCompanyState(c.id, state, {
-      lastScanAt: startedAt.toISOString(), ok: false, error: error.slice(0, 500), consecutiveFailures: failures, fetched: 0, matchedNew: 0,
+      lastScanAt: startedAt.toISOString(), ok: false, error: error.slice(0, 500), failingSince, fetched: 0, matchedNew: 0,
     });
-    log(`[${c.id}] FAILED (${failures} in a row): ${redact(error)}`);
+    log(`[${c.id}] FAILED (since ${failingSince}): ${redact(error)}`);
     return { ...base, error };
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ago } from "../lib/jobs";
+import { ago, failingLabel } from "../lib/jobs";
 import type { Company, CompanyHealth } from "../types";
 
 /** Scans run every 15 minutes; GitHub often delays them, so only warn after 45. */
@@ -38,7 +38,7 @@ export function Health({ companies, health }: { companies: Company[]; health: Re
           <tbody>
             {rows.map((c) => {
               const h = health[c.id];
-              const status = !c.enabled ? (c.source.kind === "pending" ? "Not supported yet" : "Paused") : !h ? "Waiting for first scan" : h.ok ? "OK" : `Failing (${h.consecutiveFailures} in a row)`;
+              const status = !c.enabled ? (c.source.kind === "pending" ? "Not supported yet" : "Paused") : !h ? "Waiting for first scan" : h.ok ? "OK" : failingLabel(h.failingSince, now);
               const cls = !c.enabled || !h ? "muted" : h.ok ? "good-text" : "bad-text";
               return (
                 <tr key={c.id}>

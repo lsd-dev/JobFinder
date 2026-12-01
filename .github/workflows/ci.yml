@@ -55,3 +55,5 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: jobfinder-9a0fc
           channelId: live
+          # Fixed CLI version (the first successful deploy used it); change on purpose.
+          firebaseToolsVersion: 15.37.0

@@ -175,7 +175,7 @@ describe("health for the weekly check", () => {
     const t = setup();
     t.set([job("1")]);
     await t.run();
-    expect(await t.store.loadHealth()).toMatchObject({ acme: { ok: true, consecutiveFailures: 0, fetched: 1 } });
+    expect(await t.store.loadHealth()).toMatchObject({ acme: { ok: true, fetched: 1 } });
   });
 });
 

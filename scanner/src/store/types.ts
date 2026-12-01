@@ -11,7 +11,8 @@ export interface CompanyHealth {
   lastScanAt: string;
   ok: boolean;
   error?: string;
-  consecutiveFailures: number;
+  /** Start of the current failure streak (ISO); absent while the source is working. */
+  failingSince?: string;
   fetched: number;
   matchedNew: number;
 }
@@ -26,7 +27,7 @@ export type NotifyField = "foundNotifiedAt" | "peakRemindedAt" | "followUpRemind
 export interface Store {
   loadCompanyState(companyId: string): Promise<CompanyState>;
   saveCompanyState(companyId: string, state: CompanyState, health: CompanyHealth): Promise<void>;
-  /** Previous failure count, used to escalate repeated failures. */
+  /** Previous health, used to carry the start of a failure streak forward. */
   getHealth(companyId: string): Promise<CompanyHealth | undefined>;
 
   /** Create-if-absent. Returns only the jobs that were actually created. */

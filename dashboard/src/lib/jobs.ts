@@ -117,6 +117,16 @@ export function ago(iso: string | undefined, now: Date): string {
   return `${Math.floor(ms / DAY)} d ago`;
 }
 
+/** "Failing since 27 Nov, 12:08 (3 d)", in the viewer's own time zone. */
+export function failingLabel(since: string | undefined, now: Date): string {
+  const at = since ? new Date(since) : undefined;
+  if (!at || Number.isNaN(at.getTime())) return "Failing";
+  const when = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(at);
+  const ms = Math.max(0, now.getTime() - at.getTime());
+  const span = ms < 3_600_000 ? `${Math.floor(ms / 60_000)} min` : ms < DAY ? `${Math.floor(ms / 3_600_000)} h` : `${Math.floor(ms / DAY)} d`;
+  return `Failing since ${when} (${span})`;
+}
+
 /** Best-time label in the viewer's own time zone. */
 export function peakLabel(j: StoredJob, now: Date): { text: string; urgent: boolean } | null {
   if (j.status !== "not_applied" || j.closed) return null;

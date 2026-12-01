@@ -197,6 +197,14 @@ describe("scan pipeline", () => {
     const broken: Adapter = { complete: false, list: async () => { throw new Error("boom"); } };
     const r = await scanAll([company], { store, notifier: new ConsoleNotifier(), profile: DEFAULT_PROFILE, settings: DEFAULT_SETTINGS, adapterFor: () => broken });
     expect(r.companies[0]).toMatchObject({ ok: false, error: "boom" });
-    expect((await store.getHealth("acme"))!.consecutiveFailures).toBe(1);
+    const first = (await store.getHealth("acme"))!.failingSince;
+    expect(first).toBeTruthy();
+    // A continuing streak keeps its start; a success clears it.
+    await scanAll([company], { store, notifier: new ConsoleNotifier(), profile: DEFAULT_PROFILE, settings: DEFAULT_SETTINGS, adapterFor: () => broken, now: () => new Date(Date.parse(first!) + 900_000) });
+    expect((await store.getHealth("acme"))!.failingSince).toBe(first);
+    const working: Adapter = { complete: false, list: async () => [] };
+    await scanAll([company], { store, notifier: new ConsoleNotifier(), profile: DEFAULT_PROFILE, settings: DEFAULT_SETTINGS, adapterFor: () => working });
+    expect(await store.getHealth("acme")).toMatchObject({ ok: true });
+    expect((await store.getHealth("acme"))!.failingSince).toBeUndefined();
   });
 });

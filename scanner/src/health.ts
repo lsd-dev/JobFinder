@@ -5,13 +5,17 @@ import type { Company } from "./types.js";
 const HOUR = 3_600_000;
 /** No company scanned for this long means the 15-minute schedule itself has stopped. */
 export const STALE_AFTER_HOURS = 3;
-/** About one day of 15-minute runs without a single success. */
-export const FAILING_AFTER = 96;
+/**
+ * Failing without a single success for this long counts as broken. Measured in
+ * time, not runs, because the run rate varies (GitHub's schedule plus an
+ * external trigger).
+ */
+export const FAILING_AFTER_HOURS = 24;
 
 export interface HealthSummary {
   /** Enabled companies with a supported source. */
   scanned: number;
-  /** Of those, how many have failed every run for about a day or more. */
+  /** Of those, how many have failed every run for FAILING_AFTER_HOURS or more. */
   failing: number;
   /** Of those, how many have no health record yet. */
   neverScanned: number;
@@ -32,7 +36,8 @@ export function summarizeHealth(companies: Company[], health: Record<string, Com
     }
     const at = Date.parse(h.lastScanAt);
     if (Number.isFinite(at)) latest = Math.max(latest, at);
-    if (!h.ok && h.consecutiveFailures >= FAILING_AFTER) failing++;
+    const since = h.failingSince ? Date.parse(h.failingSince) : NaN;
+    if (!h.ok && Number.isFinite(since) && now.getTime() - since >= FAILING_AFTER_HOURS * HOUR) failing++;
   }
   const stale = active.length > 0 && now.getTime() - latest > STALE_AFTER_HOURS * HOUR;
   return { scanned: active.length, failing, neverScanned, stale };

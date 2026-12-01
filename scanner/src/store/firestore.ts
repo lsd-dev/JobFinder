@@ -17,12 +17,13 @@ interface StateDoc {
   initialized: boolean;
   /** External ids of stored jobs not yet marked closed. Lets markClosed skip its query on most runs. */
   openMatched: string[];
-  consecutiveFailures: number;
+  /** Copy of the health field, kept here so a run needs no extra read. Null while working. */
+  failingSince: string | null;
 }
 
 interface Cached {
   open: Set<string>;
-  consecutiveFailures: number;
+  failingSince: string | null;
   /** Serialized state as last read/written, to skip unchanged writes. */
   fingerprint: string;
 }
@@ -127,11 +128,13 @@ export class FirestoreStore implements Store {
     const seen = d?.seen ?? [];
     const open = d?.openMatched ?? [];
     const initialized = d?.initialized ?? false;
-    const consecutiveFailures = d?.consecutiveFailures ?? 0;
+    // Documents written before failingSince existed have only a failure count: the
+    // next failure then starts a new streak, which is the documented one-off reset.
+    const failingSince = d?.failingSince ?? null;
     this.cache.set(companyId, {
       open: new Set(open),
-      consecutiveFailures,
-      fingerprint: snap.exists ? fingerprint({ seen, initialized, openMatched: open, consecutiveFailures }) : "",
+      failingSince,
+      fingerprint: snap.exists ? fingerprint({ seen, initialized, openMatched: open, failingSince }) : "",
     });
     return { seen: new Set(seen), initialized };
   }
@@ -147,7 +150,7 @@ export class FirestoreStore implements Store {
       seen: [...state.seen],
       initialized: state.initialized,
       openMatched: [...c.open].slice(-OPEN_CAP),
-      consecutiveFailures: health.consecutiveFailures,
+      failingSince: health.failingSince ?? null,
     };
     const batch = this.db.batch();
     batch.set(this.root.collection("health").doc(companyId), clean(health));
@@ -156,17 +159,18 @@ export class FirestoreStore implements Store {
     if (fp !== c.fingerprint) batch.set(this.root.collection("state").doc(companyId), doc);
     await batch.commit();
     c.fingerprint = fp;
-    c.consecutiveFailures = health.consecutiveFailures;
+    c.failingSince = doc.failingSince;
   }
 
   /**
-   * Only the failure count is kept with the state document (saves a read per
-   * company per run); the other fields are placeholders. The pipeline uses
-   * this solely to count consecutive failures.
+   * Only the failure streak's start is kept with the state document (saves a
+   * read per company per run); the other fields are placeholders. The pipeline
+   * uses this solely to carry failingSince forward.
    */
   async getHealth(companyId: string): Promise<CompanyHealth | undefined> {
     const c = await this.cached(companyId);
-    return { lastScanAt: "", ok: c.consecutiveFailures === 0, consecutiveFailures: c.consecutiveFailures, fetched: 0, matchedNew: 0 };
+    if (!c.failingSince) return { lastScanAt: "", ok: true, fetched: 0, matchedNew: 0 };
+    return { lastScanAt: "", ok: false, failingSince: c.failingSince, fetched: 0, matchedNew: 0 };
   }
 
   // ---- jobs ------------------------------------------------------------------
@@ -280,7 +284,7 @@ function clean<T extends object>(o: T): T {
 }
 
 function fingerprint(d: StateDoc): string {
-  return JSON.stringify([d.seen, d.initialized, d.openMatched, d.consecutiveFailures]);
+  return JSON.stringify([d.seen, d.initialized, d.openMatched, d.failingSince]);
 }
 
 export function toDoc(j: StoredJob): Record<string, unknown> {

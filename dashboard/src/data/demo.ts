@@ -39,9 +39,9 @@ const COMPANIES: Company[] = [
 ];
 
 const HEALTH: Record<string, CompanyHealth> = {
-  example: { lastScanAt: iso(0.1 * H), ok: true, consecutiveFailures: 0, fetched: 212, matchedNew: 1 },
-  northwind: { lastScanAt: iso(0.1 * H), ok: true, consecutiveFailures: 0, fetched: 38, matchedNew: 0 },
-  contoso: { lastScanAt: iso(0.1 * H), ok: false, error: "HTTP 429 Too Many Requests", consecutiveFailures: 3, fetched: 0, matchedNew: 0 },
+  example: { lastScanAt: iso(0.1 * H), ok: true, fetched: 212, matchedNew: 1 },
+  northwind: { lastScanAt: iso(0.1 * H), ok: true, fetched: 38, matchedNew: 0 },
+  contoso: { lastScanAt: iso(0.1 * H), ok: false, error: "HTTP 429 Too Many Requests", failingSince: iso(0.75 * H), fetched: 0, matchedNew: 0 },
 };
 
 class Topic<T> {

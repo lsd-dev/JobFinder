@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { detectAts, slugify } from "../src/lib/detectAts";
-import { ago, appliedStats, applyFilters, countViews, DEFAULT_FILTERS, followUpDue, isFresh, linkedInSearch, peakLabel, viewOf } from "../src/lib/jobs";
+import { ago, appliedStats, applyFilters, countViews, DEFAULT_FILTERS, failingLabel, followUpDue, isFresh, linkedInSearch, peakLabel, viewOf } from "../src/lib/jobs";
 import { isValidKey, keyFromHash } from "../src/lib/key";
 import type { StoredJob } from "../src/types";
 
@@ -72,6 +72,9 @@ describe("job lists", () => {
     expect(followUpDue(jobs[1]!, 10, NOW)).toBe(false);
     expect(ago("2026-11-26T11:30:00Z", NOW)).toBe("30 min ago");
     expect(ago("2026-11-24T12:00:00Z", NOW)).toBe("2 d ago");
+    expect(failingLabel("2026-11-23T11:00:00Z", NOW)).toMatch(/^Failing since .+ \(3 d\)$/);
+    expect(failingLabel("2026-11-26T09:30:00Z", NOW)).toMatch(/\(2 h\)$/);
+    expect(failingLabel(undefined, NOW)).toBe("Failing");
     expect(peakLabel(job(), NOW)).toMatchObject({ urgent: false });
     expect(peakLabel(job({ peakAt: "2026-11-26T03:00:00.000Z" }), NOW)).toMatchObject({ urgent: true });
     expect(peakLabel(job({ applyNow: true }), NOW)?.text).toMatch(/Apply now/);
