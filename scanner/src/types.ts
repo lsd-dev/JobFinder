@@ -77,7 +77,8 @@ export interface AdapterContext {
 }
 
 export type Tier = "A" | "B" | "Maybe";
-export type JobStatus = "not_applied" | "applied" | "not_interested";
+/** "closed" is set by hand when a posting closed but the scan could not tell (see StoredJob.closed for scan-detected closures). */
+export type JobStatus = "not_applied" | "applied" | "not_interested" | "closed";
 /** Where an application stands once the company has replied. Absent = no reply yet. */
 export type JobStage = "interview" | "offer" | "rejected";
 

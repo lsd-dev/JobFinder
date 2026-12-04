@@ -174,7 +174,7 @@ function JobCard({ job: j, now, settings, highlight, source, onStatus, onError, 
           </div>
         </div>
         <div className="job-actions">
-          {j.status !== "applied" && !j.closed && (
+          {j.status !== "applied" && j.status !== "closed" && !j.closed && (
             <a className="button primary" href={j.url} target="_blank" rel="noopener noreferrer" onClick={() => onStatus(j, "applied")}>
               Apply
             </a>
@@ -183,6 +183,7 @@ function JobCard({ job: j, now, settings, highlight, source, onStatus, onError, 
             <option value="not_applied">Not applied</option>
             <option value="applied">Applied</option>
             <option value="not_interested">Not interested</option>
+            <option value="closed">Closed</option>
           </select>
           {j.status === "applied" && (
             <select aria-label={`Reply for ${j.title}`} value={j.stage ?? ""} onChange={(e) => saveStage(e.target.value)}>
@@ -197,6 +198,7 @@ function JobCard({ job: j, now, settings, highlight, source, onStatus, onError, 
 
       <div className="tags">
         {j.closed && <span className="tag bad">Closed{j.closedAt ? ` ${ago(j.closedAt, now)}` : ""}</span>}
+        {j.status === "closed" && !j.closed && <span className="tag bad" title="You marked this posting as closed">Closed (marked by you)</span>}
         {j.stage === "interview" && <span className="tag accent">Interview</span>}
         {j.stage === "offer" && <span className="tag good">Offer</span>}
         {j.stage === "rejected" && <span className="tag bad">Rejected</span>}

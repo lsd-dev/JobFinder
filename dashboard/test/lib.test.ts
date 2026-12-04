@@ -50,6 +50,11 @@ describe("job lists", () => {
     expect(countViews(jobs)).toEqual({ todo: 2, applied: 1, hidden: 1, closed: 1 });
   });
 
+  it("puts jobs you marked closed in the Closed list, even if the scan thinks they are open", () => {
+    expect(viewOf(job({ status: "closed" }))).toBe("closed");
+    expect(peakLabel(job({ status: "closed" }), NOW)).toBeNull();
+  });
+
   it("filters and sorts", () => {
     expect(applyFilters(jobs, DEFAULT_FILTERS).map((j) => j.id)).toEqual(["e", "a"]); // newest first
     // Posting time decides, not when the scanner found the job; no posting date falls back to found time.

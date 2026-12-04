@@ -69,7 +69,7 @@ function Dashboard({ source, spaceKey, onForget }: { source: DataSource; spaceKe
       const previous = job.status;
       if (previous === status) return;
       source.setStatus(job.id, status).then(() => {
-        const label = status === "applied" ? "Marked as applied" : status === "not_interested" ? "Hidden. No more reminders for this job" : "Marked as not applied";
+        const label = status === "applied" ? "Marked as applied" : status === "not_interested" ? "Hidden. No more reminders for this job" : status === "closed" ? "Moved to Closed. No more reminders for this job" : "Marked as not applied";
         showToast(undoable ? { text: label, actionLabel: "Undo", onAction: () => setStatus({ ...job, status }, previous, false) } : { text: label });
       }, fail);
     },

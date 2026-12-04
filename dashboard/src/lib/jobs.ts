@@ -38,10 +38,11 @@ export function isFresh(j: StoredJob, now: Date): boolean {
   return now.getTime() - t < DAY;
 }
 
-/** Which list a job belongs to. Applied wins over closed: you still want to track it. */
+/** Which list a job belongs to. Applied wins over a scan-detected closure: you still want to track it. */
 export function viewOf(j: StoredJob): View {
   if (j.status === "applied") return "applied";
   if (j.status === "not_interested") return "hidden";
+  if (j.status === "closed") return "closed";
   return j.closed ? "closed" : "todo";
 }
 
